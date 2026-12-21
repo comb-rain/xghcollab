@@ -13,4 +13,4 @@
 Header: `order_id,customer_id,region,placed_at,sku,quantity,unit_price_cents`
 One row per order line. Same shape as `toCsv`.
 
-  <!-- produced-by: Lab 01 — issue-to-pr -->
+<!-- produced-by: Lab 01 — issue-to-pr -->
