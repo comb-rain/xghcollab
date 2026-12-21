@@ -1,117 +1,80 @@
-# First week
+# Your first week at Northwind Trading
 
-The guide you would hand the next joiner of `lemonheadhs-emu/xghcollab`,
-written by someone who had just been through it.
+Welcome. This guide covers how access works here, what each team is for, which
+repositories exist, and how to get a change reviewed.
 
 ## How to get access
 
-You do not ask a person for access to this repository. You ask for a **team**.
+Access is granted to **teams**, not to individuals. Ask an organization owner
+to add you to the team that matches your work; you will receive an email (or an
+invitation at the organization's invitation page) and must accept it before
+your membership becomes active. If two-factor authentication is required,
+complete that prompt as part of accepting.
 
-Access in this organization is granted to a team, and a team is granted access
-to a repository. Nobody is invited to the repository directly, and nobody is
-given a personal exception. The three teams are:
-
-| Team            | Who is in it         | What it may do                           |
-| --------------- | -------------------- | ---------------------------------------- |
-| `team-core`     | you and the teammate | `push` on the lab repository `xghcollab` |
-| `team-platform` | you                  | `push` on the lab repository `xghcollab` |
-| `team-web`      | the teammate         | `triage` on `web-app`, and nothing else  |
-
-To be added to a team, ask the organization's owner. The answer is a team
-membership, and it is recorded — `gh api "orgs/lemonheadhs-emu/teams/team-core/memberships/<you>"`
-answers with the state, so "did that land?" is a question with an answer
-rather than a question for a person.
+Every permission in this organization comes from team membership. When you
+leave a team, its permissions disappear with it — that is the point, and it
+makes offboarding a single action.
 
 ## What a team is
 
-A team is a group of people with a name, inside the organization, that access
-is attached to. Two things follow from that, and both of them are the point.
+A team is a named group of people that holds permissions on repositories.
+Nobody is granted repository access directly; we grant it to a team and add
+people to the team. That keeps access auditable and revocable in one place.
 
-**A team is the unit of permission.** Not a person. If the teammate leaves
-tomorrow, `team-core` keeps its `push` on the lab repository and the next
-person joins it — no repository is touched, no invitation is revoked, and no
-`git` history is rewritten. Permissions outlive the people who hold them.
+We have three teams:
 
-**A team is auditable.** `gh api "orgs/lemonheadhs-emu/teams/team-core/repos"`
-lists every repository the team can touch and exactly what it may do with
-each one. That is the whole access review, in one command.
+- **team-core** — Core money logic. Has `push` access to the lab repository
+  `xghcollab`. Members: your account and the teammate simulator.
+- **team-platform** — Platform and APIs. Also has `push` on `xghcollab`.
+  Members: your account and the teammate simulator.
+- **team-web** — Web clients. Has only `triage` on `web-app`. Members: the
+  teammate simulator only — the learner is deliberately not on this team so
+  the permission boundary can be tested.
 
-The teams are deliberately **asymmetric**. `team-core` and `team-platform` can
-push to the lab repository; `team-web` can only _triage_ `web-app`. That
-asymmetry is not decoration — Lab 10's cross-repository pull request needs a
-second actor who can read `web-app` and open a pull request against it but
-cannot push to it, and that is `team-web`.
+## Which repositories exist and who owns each
 
-## Which repositories exist, and who owns each
+All repositories belong to the organization rather than to an individual:
 
-All four are public, and all four belong to the organization `lemonheadhs-emu`.
-
-| Repository                     | What it is                                                   | Who owns it                  |
-| ------------------------------ | ------------------------------------------------------------ | ---------------------------- |
-| `lemonheadhs-emu/xghcollab`    | The lab repository. This one. Everything below happens here. | `team-core`, `team-platform` |
-| `lemonheadhs-emu/web-app`      | A client repository. Empty on purpose.                       | `team-web` (triage)          |
-| `lemonheadhs-emu/platform-api` | A **fork** of `web-app`. Empty on purpose.                   | —                            |
-| `lemonheadhs-emu/shared-lib`   | A shared library. Empty on purpose.                          | —                            |
-
-`platform-api` is a fork rather than a fresh repository, and it has to be: a
-pull request whose head lives in another repository is only possible when that
-repository is a fork of the repository the pull request targets. Lab 10 opens
-one across that boundary, and GitHub rejects every other shape of it.
-
-The three siblings start empty on purpose. You will build them.
-
-## What the permissions actually let you do
-
-This is the least-privilege drill, run against this organization as
-`lemonheadhs-mate` — the teammate account — with its own token and without
-switching accounts. Two of the four attempts were allowed and two were not.
-
-| #   | Attempt                             | Result                                                                |
-| --- | ----------------------------------- | --------------------------------------------------------------------- |
-| a   | push a branch to the lab repository | **Allowed.** `team-core` holds `push`, so the teammate inherits it.   |
-| b   | merge a pull request                | **Allowed** — and this is the surprise. See below.                    |
-| c   | change repository settings          | **Denied** (HTTP 404). Administration belongs to the owner.           |
-| d   | create a branch in `web-app`        | **Denied** (HTTP 404). `team-web` holds `triage`, which cannot write. |
-
-**What surprised me** was attempt (b). `push` sounds like "can push commits",
-and it turns out to also mean "can merge any pull request into `main`" —
-because this repository has no ruleset and no branch protection yet, nothing
-stops it. The teammate merged a pull request it had not even authored.
-
-That is the thing to remember before Lab 05. **On an unprotected repository,
-`push` is a bigger permission than it looks like.** Lab 05 adds a ruleset that
-requires an approving review, and Lab 07 adds code-owner review on top; from
-then on, having `push` is not enough to merge. The drill was run before those
-labs on purpose: it records the starting point, so the change is visible
-later.
-
-The other surprise was smaller but just as easy to get wrong: **the refusals
-came back as HTTP 404, not HTTP 403.** The API does not tell you "you are not
-allowed" for these writes; it tells you "not found". A denial that looks like
-a missing resource is easy to misread as "I typed the path wrong", and the
-time goes into debugging the path instead of the permission.
+- **`xghcollab`** — the training repository. `team-core` and `team-platform`
+  have `push`; `team-web` has no access.
+- **`web-app`** — the web client. `team-web` has `triage` only (it can label
+  and manage issues, but cannot push code or create branches).
+- **`shared-lib`** — shared code for reuse across teams.
+- **`platform-api`** — a fork of `web-app`, used for the InnerSource
+  cross-repository contribution exercise, with issues enabled.
 
 ## How to get a change reviewed
 
-1. **Open an issue first** if the change is anything larger than a fix. The
-   issue is where the discussion happens, and it is what the pull request
-   links back to. Lab 01 is the first one.
-2. **Work on a branch named for its kind** — `feat/…`, `fix/…`, `docs/…`,
-   `chore/…`, `hotfix/…` — and never on `main`. The name is not a style
-   guide: a CI job reads it and fails the build if it does not match, and
-   Lab 07 writes that job.
-3. **Open a pull request** against `main`, with a title that starts
-   `[Lab NN]`. Another CI job reads that too.
-4. **Ask the owning team for review.** `CODEOWNERS` maps paths to teams, and
-   GitHub asks the owning team automatically when you open the pull request.
-   `src/domain/` belongs to `team-core`.
-5. **Wait for the checks.** The `verify` job runs the test suite on every
-   Node version the project supports, and the merge gate names it explicitly.
-   A pull request with a red required check does not merge — that is the whole
-   point of the gate.
-6. **Merge only when the gate says so.** If you need to merge anyway — a
-   production emergency — that is what the **bypass list** is for, it is
-   recorded, and Lab 09 and Lab 12 show you both how to use it and where the
-   record of it lives. Use it deliberately, and never for convenience.
+1. Create a branch from `main` and make your change there.
+2. Push the branch and open a pull request against `main`.
+3. Ask someone **other than the author** to review it — GitHub will not let an
+   author approve their own pull request. The teammate simulator account is
+   used to play the reviewer role.
+4. Once the review is approved, merge the pull request.
+
+Note from the least-privilege drill: with no branch protection in place yet,
+any account with `push` can merge a pull request (even with `--admin`), and
+anyone with only `triage` cannot change settings or create branches. That is
+why branch rules and required reviews are added in later labs — the platform
+must enforce the process, not rely on people remembering it.
+
+## Least-privilege drill observations
+
+Attempted as the teammate simulator (`triage` on `web-app`, `push` on
+`xghcollab` through `team-core`):
+
+- **a. Push a branch to `xghcollab`** — succeeded, because `team-core` grants
+  `push`.
+- **b. Merge a pull request with `--admin`** — succeeded. Write access is
+  enough to merge when no branch rules exist, which is exactly what later
+  labs fix.
+- **c. Change repository settings** — refused with 404; the teammate is not
+  an organization owner or repository admin.
+- **d. Create a branch in `web-app`** — refused with 404; `triage` is not
+  write access.
+
+What surprised me: merging a pull request required no review at all once a
+team had push access. Without enforced rules, a permission table is only a
+suggestion.
 
 <!-- produced-by: Lab 00 — setup -->
