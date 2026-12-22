@@ -27,4 +27,9 @@ describe('tax', () => {
     // 200 cents at 7.25% is exactly 14.5 cents of tax: 15 rounded, 14 truncated.
     expect(taxCents(200, 'US-CA')).toBe(15);
   });
+
+  it('rounds a half cent of tax up', () => {
+    // (1000 cents at 7.25% = 72.5 cents → 73 rounded, 72 truncated.)
+    expect(taxCents(1_000, 'US-CA')).toBe(73);
+  });
 });
