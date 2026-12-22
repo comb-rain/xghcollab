@@ -121,7 +121,7 @@ enforcement on and off without deleting the ruleset.
 | ------------------------- | ---- | ---------------------------------- | -------------- |
 | `team-core` (id 21202581) | Team | merges through a pull request only | `pull_request` |
 
-`team-core` currently has `lemonheadhs` and `lemonheadhs-mate` in it. A member
+`team-core` currently has `822462113` and `july-kuang` in it. A member
 of that team may merge a pull request into `main` **without** the required
 approval, but only in the shape of a merge that GitHub records — never by
 pushing to `main` directly.
@@ -136,7 +136,7 @@ Two properties of that mode matter:
   bypass, it is an incident.
 
 A bypass list names a **role**, not a person, so it covers whoever holds that
-role today. `team-core` includes `lemonheadhs`, who is also this repository's
+role today. `team-core` includes `822462113`, who is also this repository's
 administrator — which means the administrator can currently bypass the
 approval requirement. That is a known gap, and it is written up below.
 
@@ -215,7 +215,7 @@ just granted does not include you by accident.
   reach them, which is the only reason `main` is actually protected against
   the person most likely to break it.
 - **The bypass list includes the repository's administrator.** `team-core`
-  contains `lemonheadhs`, so the org owner can merge a pull request into
+  contains `822462113`, so the org owner can merge a pull request into
   `main` without the required approval. The bypass is still scoped to merges
   and still recorded, but a gate that the person it constrains can walk
   around is not a gate. Naming the one teammate who needs the bypass, rather
