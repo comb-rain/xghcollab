@@ -9,26 +9,81 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Include the event name so a pull_request_review run cannot cancel the
+  # pipeline run a pull_request event started.
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
     name: verify
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 25]
     steps:
-      - uses: actions/checkout@v4
-      # No `with: version:` here. The action reads the version from the
-      # packageManager field in package.json, and it throws "Multiple versions
-      # of pnpm specified" when the two disagree - which would fail every
-      # push and every pull request before a single step ran.
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          node-version: 24
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Secret scan
+        # gitleaks CLI as a pinned container, run before pnpm install so it
+        # does not scan node_modules.
+        uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1
+        with:
+          args: dir --no-banner --redact --exit-code 1 .
+
+      # No `with: version:` - pnpm/action-setup reads packageManager from
+      # package.json.
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ matrix.node }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
-      - run: pnpm lint
+      - name: Lint
+        # --report-unused-disable-directives fails on eslint-disable comments
+        # that no longer suppress anything.
+        run: pnpm exec eslint . --report-unused-disable-directives
       - run: pnpm typecheck
       - run: pnpm test
+
+      - name: Coverage
+        run: pnpm test:coverage
+
+      - name: Dependency audit
+        run: pnpm audit --audit-level=high
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### CI - Node ${{ matrix.node }}"
+            echo ""
+            if [ -f coverage/coverage-summary.json ]; then
+              echo "| Metric | Coverage |"
+              echo "| --- | --- |"
+              jq -r '.total | "| Lines | \(.lines.pct)% |", "| Statements | \(.statements.pct)% |", "| Branches | \(.branches.pct)% |", "| Functions | \(.functions.pct)% |"' coverage/coverage-summary.json
+            else
+              echo "No coverage report was produced."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Lint the commit messages
+        if: github.event_name != 'push'
+        run: >
+          pnpm exec commitlint
+          --from "$(git merge-base origin/main HEAD)"
+          --to "${{ github.event.pull_request.head.sha }}"
+          --verbose
+
+      - name: Lint the commit messages
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        run: >
+          pnpm exec commitlint
+          --from "${{ github.event.before }}"
+          --to "${{ github.sha }}"
+          --verbose
