@@ -36,3 +36,24 @@ What else was on the table, and why it was not chosen.
 | --- | ----- | ------ | ---- |
 
 <!-- produced-by: Lab 00 — setup -->
+
+| [ADR-0001](ADR-0001-export-status-transport.md) | Export status transport | Accepted | 2026-12-22 |
+
+We will use Server-Sent Events (SSE) to stream export status updates to the
+client until the export completes.
+
+## Consequences
+
+Clients get updates in near real time without polling load on the server.
+The server must keep a long-lived connection per export and clean up on
+disconnect. Clients must handle reconnects and missed events.
+
+## Alternatives considered
+
+Polling a status endpoint: simpler to implement and cache, but generates
+repeated requests and adds latency. WebSockets were rejected as heavier than
+needed for one-way status updates.
+
+<!-- produced-by: Lab 02 — triage-and-discuss -->
+
+| [ADR-0001](ADR-0001-export-status-transport.md) | Export status transport | Accepted | 2026-12-22 |
