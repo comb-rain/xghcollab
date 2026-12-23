@@ -32,4 +32,8 @@ describe('tax', () => {
     // (1000 cents at 7.25% = 72.5 cents → 73 rounded, 72 truncated.)
     expect(taxCents(1_000, 'US-CA')).toBe(73);
   });
+
+  it('computes tax for GB at 20%', () => {
+    expect(taxCents(10_000, 'GB')).toBe(2_000);
+  });
 });
