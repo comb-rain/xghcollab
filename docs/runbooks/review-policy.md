@@ -46,4 +46,11 @@ different consequences.
   right team `push` access or remove that repository from the rule. Do not
   approve your own work or silently bypass the process.
 
+## Squash-merge commit messages
+
+A pull request title starts with `[Lab NN]`, but the commit that lands on
+`main` keeps the repository's Conventional Commit rule. When squash-merging,
+set the commit subject to a Conventional Commit (a `feat:`/`fix:`/`docs:`/`ci:`
+line) instead of accepting the PR title as the subject.
+
 <!-- produced-by: Lab 04 — code-review -->
