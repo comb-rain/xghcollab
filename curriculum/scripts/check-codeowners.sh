@@ -98,7 +98,7 @@ if ! reviews_raw="$(GH_TOKEN="$GH_TOKEN" gh api --paginate \
   exit 2
 fi
 approvers="$(printf '%s' "$reviews_raw" \
-  | jq -s 'add // [] | map(select(.user.login != null)) | group_by(.user.login) | map(last) | .[] | select(.state == "APPROVED") | .user.login' \
+  | jq -sr 'add // [] | map(select(.user.login != null)) | group_by(.user.login) | map(last) | .[] | select(.state == "APPROVED") | .user.login' \
   | tr -d '\r' | sed '/^$/d')"
 valid_approvers="$(printf '%s\n' "$approvers" | grep -vxF -- "$PR_AUTHOR" || true)"
 
