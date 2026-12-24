@@ -31,6 +31,17 @@ describe('toCsv', () => {
   it('emits an empty report for no orders', () => {
     expect(toCsv([])).toBe('order_id,customer_id,region,placed_at,sku,quantity,unit_price_cents');
   });
+
+  it('neutralises formula-leading cells and quotes commas', () => {
+    const formula = "=cmd|'/c calc'!A1";
+    const formulaCsv = toCsv([{ ...order('c-1'), customerId: formula }]);
+    expect(formulaCsv).toContain("'=cmd|'/c calc'!A1");
+
+    const commaCsv = toCsv([{ ...order('c-1'), customerId: 'Acme, Inc.' }]);
+    const row = commaCsv.split('\n')[1];
+    if (row === undefined) throw new Error('the export emitted no row');
+    expect(row).toContain('"Acme, Inc."');
+  });
 });
 
 describe('exportOrderCsv', () => {
@@ -122,5 +133,16 @@ describe('exportOrderCsv', () => {
       placedFrom: '2027-01-01T00:00:00.000Z',
     });
     expect(csv).toBe(HEADER);
+  });
+
+  it('neutralises formula-leading values and comma-bearing values', () => {
+    const payload = "=cmd|'/c calc'!A1";
+    const formulaCsv = exportOrderCsv([{ ...order('c-1'), customerId: payload }]);
+    expect(formulaCsv).toContain("'=cmd|'/c calc'!A1");
+
+    const commaCsv = exportOrderCsv([{ ...order('c-1'), customerId: 'Acme, Inc.' }]);
+    const row = commaCsv.split('\n')[1];
+    if (row === undefined) throw new Error('the export emitted no row');
+    expect(row).toContain('"Acme, Inc."');
   });
 });

@@ -38,6 +38,17 @@ jobs:
         with:
           args: dir --no-banner --redact --exit-code 1 .
 
+      - name: Dependency scan (osv-scanner)
+        uses: docker://ghcr.io/google/osv-scanner:v2.2.3
+        with:
+          args: scan source -r .
+
+      - name: Semgrep
+        uses: docker://semgrep/semgrep:1.189.0
+        with:
+          entrypoint: semgrep
+          args: scan --config .semgrep --error --quiet
+
       # No `with: version:` - pnpm/action-setup reads packageManager from
       # package.json.
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
