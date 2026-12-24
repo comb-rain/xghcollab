@@ -36,4 +36,8 @@ describe('tax', () => {
   it('computes tax for GB at 20%', () => {
     expect(taxCents(10_000, 'GB')).toBe(2_000);
   });
+
+  it('rounds a fraction of a cent to zero for a tiny subtotal', () => {
+    expect(taxCents(2, 'US-CA')).toBe(0);
+  });
 });
