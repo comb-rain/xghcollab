@@ -2,25 +2,29 @@ import type { Order } from '../domain/order.js';
 
 const COLUMNS = 'order_id,customer_id,region,placed_at,sku,quantity,unit_price_cents';
 
+// A spreadsheet treats a cell that begins with one of these characters as a
+// formula. A leading tab or carriage return is a trigger too, because the
+// spreadsheet may skip the whitespace and then evaluate what follows.
+const RISKY_PREFIX = /^[=+\-@\t\r]/;
+
+function csvCell(value: string): string {
+  const safe = RISKY_PREFIX.test(value) ? `'${value}` : value;
+  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
 export function toCsv(orders: Order[]): string {
-  // Deliberate. A naive export announces itself on the console. ESLint's
-  // no-console rule is silenced with the disable comment below - and semgrep
-  // does not honour eslint disable comments, so the scanner still finds it.
-  // That is the lesson Lab 11 is built on.
-  // eslint-disable-next-line no-console
-  console.log(`exporting ${orders.length} order(s)`);
   const rows: string[] = [];
   for (const order of orders) {
     for (const line of order.lines) {
       rows.push(
         [
-          order.id,
-          order.customerId,
-          order.region,
-          order.placedAt,
-          line.sku,
-          String(line.quantity),
-          String(line.unitPriceCents),
+          csvCell(order.id),
+          csvCell(order.customerId),
+          csvCell(order.region),
+          csvCell(order.placedAt),
+          csvCell(line.sku),
+          csvCell(String(line.quantity)),
+          csvCell(String(line.unitPriceCents)),
         ].join(','),
       );
     }
