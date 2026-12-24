@@ -39,7 +39,7 @@ while IFS= read -r raw || [ -n "$raw" ]; do
   line="${raw%%#*}"
   line="$(printf '%s' "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
   [ -z "$line" ] && continue
-  IFS= read -r pat rest <<< "$line"
+  read -r pat rest <<< "$line"
   [ -n "${pat:-}" ] || continue
   patterns+=("$pat")
   owners+=("${rest:-}")
@@ -58,9 +58,11 @@ pattern_matches() {
 }
 
 # Changed files in the pull request.
+ERR_FILE="$(mktemp)"
+trap 'rm -f "$ERR_FILE"' EXIT
 if ! changed_files_raw="$(GH_TOKEN="$GH_TOKEN" gh api --paginate \
-  "repos/${REPO_SLUG}/pulls/${PR_NUMBER}/files?per_page=100" --jq '.[].filename' 2>&1)"; then
-  echo "::error::Could not list changed files for pull request #${PR_NUMBER}: ${changed_files_raw}"
+  "repos/${REPO_SLUG}/pulls/${PR_NUMBER}/files?per_page=100" --jq '.[].filename' 2>"$ERR_FILE")"; then
+  echo "::error::Could not list changed files for pull request #${PR_NUMBER}: $(cat "$ERR_FILE")"
   exit 2
 fi
 changed_files="$(printf '%s\n' "$changed_files_raw" | tr -d '\r' | sed '/^$/d')"
@@ -91,8 +93,8 @@ fi
 
 # Approving reviews: the latest review state per user must be APPROVED.
 if ! reviews_raw="$(GH_TOKEN="$GH_TOKEN" gh api --paginate \
-  "repos/${REPO_SLUG}/pulls/${PR_NUMBER}/reviews?per_page=100" 2>&1)"; then
-  echo "::error::Could not list reviews for pull request #${PR_NUMBER}: ${reviews_raw}"
+  "repos/${REPO_SLUG}/pulls/${PR_NUMBER}/reviews?per_page=100" 2>"$ERR_FILE")"; then
+  echo "::error::Could not list reviews for pull request #${PR_NUMBER}: $(cat "$ERR_FILE")"
   exit 2
 fi
 approvers="$(printf '%s' "$reviews_raw" \
@@ -109,10 +111,10 @@ while IFS= read -r owner; do
       org="${owner%%/*}"
       team="${owner#*/}"
       members_raw="$(GH_TOKEN="$ORG_TOKEN" gh api --paginate \
-        "orgs/${org}/teams/${team}/members?per_page=100" --jq '.[].login' 2>&1)"
+        "orgs/${org}/teams/${team}/members?per_page=100" --jq '.[].login' 2>"$ERR_FILE")"
       rc=$?
       if [ "$rc" -ne 0 ]; then
-        echo "::error::Could not read members of team ${org}/${team} with ORG_TOKEN: ${members_raw}"
+        echo "::error::Could not read members of team ${org}/${team} with ORG_TOKEN: $(cat "$ERR_FILE")"
         exit 2
       fi
       members="$(printf '%s\n' "$members_raw" | tr -d '\r' | sed '/^$/d')"
